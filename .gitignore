@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Data, Caches & Artifacts (NEVER commit raw datasets or weights)
+data/
+cache/
+checkpoints/
+runs/
+outputs/
+wandb/
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Jupyter checkpoints
+.ipynb_checkpoints/

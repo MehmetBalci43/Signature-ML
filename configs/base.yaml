@@ -1,0 +1,49 @@
+# Signature-ML — Faz 1 Varsayılan Konfigürasyon
+experiment:
+  name: "bhsig260_resnet18_triplet_128x256"
+  seed: 42
+  tracker: "tensorboard"          # "tensorboard" | "wandb" (tradeoff: docs/ARCHITECTURE.md)
+  output_dir: "runs"
+
+dataset:
+  name: "bhsig260"
+  root_dir: "data/BHSig260"       # Colab'da: /content/data/BHSig260 (Drive'dan kopyalanmış)
+  splits_file: "splits/bhsig260_v1_seed42.json"
+  external_test_name: "cedar"
+  external_test_dir: "data/CEDAR"
+
+preprocess:
+  target_height: 128
+  target_width: 256
+  illumination_blur_sigma: 25
+  sauvola_window: 25
+  sauvola_k: 0.2
+  min_component_area: 15
+  pad_value: 255
+  cache_dir: "cache"
+
+model:
+  backbone: "resnet18"            # M5 ablation: "convnext_tiny"
+  pretrained: true
+  embedding_dim: 128              # Alternatif: 256
+
+training:
+  loss: "triplet"                 # "triplet" | "contrastive"
+  margin: 0.2                     # triplet için 0.2, contrastive için 0.5
+  mining: "semi_hard"
+  batch_p: 16                     # Batch'teki yazar sayısı
+  batch_k: 4                      # Her yazardan gerçek imza sayısı
+  batch_m: 4                      # Her yazardan skilled forgery sayısı
+  epochs: 30
+  lr: 0.0003
+  weight_decay: 0.0001
+  amp: true
+  num_workers: 2
+  checkpoint_every_n_epochs: 2
+  early_stopping_patience: 7
+
+evaluation:
+  k_refs: [3, 5]
+  n_repeats: 30
+  calibration_file: "runs/calibration.json"
+  score_mode: "hybrid"            # "centroid" | "min_ref" | "mean_ref" | "hybrid"

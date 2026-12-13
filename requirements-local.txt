@@ -1,0 +1,12 @@
+# Yerel CPU geliştirme ve test ortamı
+# Kurulum:
+#   python -m venv .venv
+#   .venv\Scripts\activate   (Windows)
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+#   pip install -r requirements-local.txt
+
+-r requirements.txt
+pytest==8.3.3
+ruff==0.7.4
+nbstripout==0.7.1
+pre-commit==4.0.1

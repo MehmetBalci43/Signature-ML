@@ -1,0 +1,47 @@
+# Yerel CPU Smoke-Test Konfigürasyonu (20-30 imzalık mini CEDAR alt kümesi)
+experiment:
+  name: "smoke_test_cpu"
+  seed: 42
+  tracker: "tensorboard"
+  output_dir: "runs/smoke_test"
+
+dataset:
+  name: "cedar"
+  root_dir: "data/CEDAR_smoke"
+  splits_file: "splits/cedar_smoke_seed42.json"
+
+preprocess:
+  target_height: 128
+  target_width: 256
+  illumination_blur_sigma: 25
+  sauvola_window: 25
+  sauvola_k: 0.2
+  min_component_area: 15
+  pad_value: 255
+  cache_dir: "cache/smoke"
+
+model:
+  backbone: "resnet18"
+  pretrained: false               # Smoke-test internet/indirme gerektirmeden çalışsın
+  embedding_dim: 128
+
+training:
+  loss: "triplet"
+  margin: 0.2
+  mining: "semi_hard"
+  batch_p: 2
+  batch_k: 2
+  batch_m: 2
+  epochs: 1
+  lr: 0.0003
+  weight_decay: 0.0001
+  amp: false
+  num_workers: 0
+  checkpoint_every_n_epochs: 1
+  early_stopping_patience: 2
+
+evaluation:
+  k_refs: [3]
+  n_repeats: 3
+  calibration_file: "runs/smoke_test/calibration.json"
+  score_mode: "hybrid"
