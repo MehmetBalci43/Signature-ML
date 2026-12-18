@@ -55,12 +55,18 @@ def test_shrinkage_computation() -> None:
     assert eff == pytest.approx(0.20)
 
 
-def test_explain_hook_raises_not_implemented() -> None:
+def test_explain_contract_returns_explanation_result() -> None:
+    import numpy as np
+
+    dummy_img = np.full((128, 256), 255, dtype=np.uint8)
+    dummy_img[50:80, 60:190] = 40
     dummy_result = VerificationResult(
         score=0.2,
         decision=Decision.ACCEPT,
         d_intra=0.1,
-        distances={"to_centroid": 0.2},
+        distances={"to_centroid": 0.2, "ref_1": 0.2},
+        evidence={"ref_preprocessed": [dummy_img], "test_preprocessed": dummy_img},
     )
-    with pytest.raises(NotImplementedError):
-        explain([], None, dummy_result)
+    out = explain([dummy_img], dummy_img, dummy_result)
+    assert out.heatmap is not None
+    assert out.overlay_rgb is not None

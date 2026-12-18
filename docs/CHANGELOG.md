@@ -28,10 +28,38 @@
 * [x] **M0 — İskelet, Sözleşmeler & Öğrenme Modülleri**
 * [x] **M1 — Veri İndirme, Doğrulama, Tabakalı Writer Split & Ön İşleme Önbelleği**
 * [x] **M2 — Eğitimsiz ResNet18 Baseline & Değerlendirme Protokolü**
-* [~] **M3 — P×K+M Metric Learning Eğitimi (Kod + Smoke-Test Tamamlandı; Colab GPU Koşusu Bekliyor)**
-* [ ] **M4 — Referans Merkezi, Shrinkage & Validation Kalibrasyonu**
-* [ ] **M5 — BHSig260 -> CEDAR Sıfır-Atış Dış Test & Ablation'lar**
-* [ ] **M6 — Fonksiyonel Streamlit Demo + Görsel Şüpheli Bölge İşaretleme (`src/explain.py`) & CPU Gecikme Ölçümü**
+* [x] **M3 — P×K+M Metric Learning Eğitimi (Colab L4 GPU — `RUN-002` Tamamlandı)**
+* [x] **M4 — Referans Merkezi, Shrinkage & Validation Kalibrasyonu (`RUN-002-CAL`)**
+* [ ] **M5 — Ek Ablation'lar (isteğe bağlı)**
+* [x] **M6 — Fonksiyonel Streamlit Demo + Görsel Şüpheli Bölge İşaretleme (`src/explain.py`) & CPU Gecikme Ölçümü**
+
+---
+
+## [0.6.0] — 2026-12-18 — M6 Görsel Şüpheli Bölge İşaretleme & Streamlit Karar Destek Arayüzü
+
+### Eklenenler / Güncellenenler
+* **Görsel Açıklanabilirlik (`src/explain.py`):**
+  * OpenCV ECC (`MOTION_EUCLIDEAN`) hizalama + `SignatureEncoder(return_features=True)` `layer3`/`layer4` uzamsal kosinüs fark haritası + hizalanmış vuruş farkı birleşimi.
+  * İmza üzerinde yalnızca şüpheli bölgeleri vurgulayan `overlay_rgb` (ısı haritası + `#1..#3` odak kutuları + Türkçe bölge özetleri) ve referans/test vuruş örtüşmesini gösteren `alignment_overlay_rgb`.
+* **Streamlit Arayüzü (`src/app.py`):**
+  * İki mod: **Hazır Veri Setinden Hızlı Test** (BHSig260 Test + CEDAR Zero-Shot yazarlarından tek tıkla gerçek/sahte test) ve **Kendi İmzalarını Yükle** (3–5 referans + 1 test).
+  * Karar etiketi, benzerlik göstergesi, kalibre skor vs eşik, `d_intra`, CPU süresi (`~163 ms`), 3 görsel analiz sekmesi (Şüpheli Bölge Isı Haritası, Hizalanmış Vuruş Karşılaştırması, Ön İşleme & Referans Kırılımı) ve zorunlu karar destek uyarısı.
+* **FastAPI + React/Tailwind Web Uygulaması (`src/api.py` + `web/`):**
+  * REST API (`/api/health`, `/api/demo/catalog`, `/api/demo/verify`, `/api/verify`) + production build (`web/dist`) otomatik servis.
+  * Modern koyu temalı React + TypeScript + Tailwind CSS karar destek ekranı: canlı ısı haritası opaklık sürgüsü, bölgeye gelince vurgulanan SVG odak kutuları (`#1..#3`), Mavi/Kırmızı vuruş hizalama sekmesi, tek tıkla BHSig260/CEDAR demo ve sürükle-bırak imza yükleme.
+* **Testler:** `tests/test_m6_explain.py`, `tests/test_api.py` eklendi ve `tests/test_contracts.py` güncellendi (`27 passed`).
+
+---
+
+## [0.5.0] — 2026-12-18 — M4 Shrinkage Kalibrasyonu & CPU Çıkarım Motoru
+
+### Eklenenler / Güncellenenler
+* **Çıkarım Motoru (`src/inference.py`):** `compute_calibrated_score`, `load_calibration_bundle`, `select_calibration_for_k` ve uçtan uca CPU çıkarım sınıfı `SignatureVerifier` (`verify(..., return_features=True)` desteğiyle `src/explain.py` ve `src/app.py`'ye hazır).
+* **Validation-Only Kalibrasyon (`scripts/calibrate.py`):** Yalnızca BHSig260 `val` setinde `d_intra_global` ve `alpha` grid search yaparak `runs/m3_resnet18/calibration.json` + `runs/calibration.json` üretti:
+  * **`k=3` (`α=0.15`):** BHSig260 Test Skilled EER `9.00% -> 8.06%` (AUC `0.9763`), CEDAR Zero-Shot `15.47% -> 14.94%`.
+  * **`k=5` (`α=0.40`):** BHSig260 Test Skilled EER `8.24% -> 6.14%` (AUC `0.9858`, HTER `6.08%`), BHSig260 Random `2.13%`, CEDAR Zero-Shot `14.10% -> 12.69%` (AUC `0.9453`).
+  * **CPU Gecikmesi (3 ref + 1 test, ön işleme dahil):** **`162.9 ms`** (hedef `< 1000 ms`).
+* **Testler:** `tests/test_m4_inference.py` eklendi (`23 passed`).
 
 ---
 

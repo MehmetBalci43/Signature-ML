@@ -29,3 +29,9 @@ wandb/
 
 # Jupyter checkpoints
 .ipynb_checkpoints/
+
+# Frontend & Archives
+web/node_modules/
+web/dist/
+*.zip
+*.rar
