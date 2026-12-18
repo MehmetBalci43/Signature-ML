@@ -7,7 +7,7 @@ experiment:
 
 dataset:
   name: "cedar"
-  root_dir: "data/CEDAR_smoke"
+  root_dir: "data/CEDAR"
   splits_file: "splits/cedar_smoke_seed42.json"
 
 preprocess:

@@ -1,0 +1,26 @@
+{
+  "version": "cedar_smoke_v1",
+  "strategy": "smoke_test_writer_subset",
+  "seed": 42,
+  "note": "Yalnizca yerel CPU smoke-test icindir; gercek egitimde kullanilmaz.",
+  "created_at": "2026-12-18T10:35:07.528396+00:00",
+  "counts": {
+    "train": 4,
+    "val": 2,
+    "test": 2
+  },
+  "train": [
+    "cedar_012",
+    "cedar_024",
+    "cedar_031",
+    "cedar_050"
+  ],
+  "val": [
+    "cedar_017",
+    "cedar_021"
+  ],
+  "test": [
+    "cedar_051",
+    "cedar_054"
+  ]
+}

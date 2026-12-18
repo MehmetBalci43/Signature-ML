@@ -1,7 +1,7 @@
 """ZORUNLU birim testi: Train / Validation / Test yazar kümelerinde sızıntı kontrolü.
 
-CI'da her zaman çalışır. M1'de `splits/*.json` dosyaları üretildiğinde bu test
-tüm kayıtlı split dosyalarını da otomatik olarak denetler.
+CI'da her zaman çalışır. `splits/*.json` altındaki hem tekli holdout hem 5-fold CV
+dosyalarını otomatik olarak denetler.
 """
 
 from __future__ import annotations
@@ -31,7 +31,10 @@ def test_saved_split_files_have_zero_writer_leakage() -> None:
     if not splits_dir.exists():
         return
 
-    for split_file in splits_dir.glob("*.json"):
+    json_files = list(splits_dir.glob("*.json"))
+    assert len(json_files) > 0, "splits/ altında en az bir split dosyası bulunmalıdır."
+
+    for split_file in json_files:
         data = json.loads(split_file.read_text(encoding="utf-8"))
         if {"train", "val", "test"}.issubset(data.keys()):
             assert verify_no_writer_leakage(
@@ -39,3 +42,17 @@ def test_saved_split_files_have_zero_writer_leakage() -> None:
                 set(data["val"]),
                 set(data["test"]),
             ), f"Yazar sızıntısı tespit edildi: {split_file}"
+
+        if "folds" in data:
+            seen_test_writers: set[str] = set()
+            for fold in data["folds"]:
+                tr = set(fold["train"])
+                va = set(fold["val"])
+                te = set(fold["test"])
+                assert verify_no_writer_leakage(tr, va, te), (
+                    f"Fold {fold.get('fold')} içinde yazar sızıntısı: {split_file}"
+                )
+                assert seen_test_writers.isdisjoint(te), (
+                    f"Fold test kümeleri örtüşüyor: {split_file}"
+                )
+                seen_test_writers.update(te)

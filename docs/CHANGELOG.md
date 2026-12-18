@@ -26,15 +26,70 @@
 
 ### Mevcut Milestone Durumu
 * [x] **M0 — İskelet, Sözleşmeler & Öğrenme Modülleri**
-* [ ] **M1 — Veri İndirme, Doğrulama, Tabakalı Writer Split & Ön İşleme Önbelleği** *(Sonraki adım)*
-* [ ] **M2 — Eğitimsiz ResNet18 Baseline & Değerlendirme Protokolü**
-* [ ] **M3 — P×K+M Metric Learning Eğitimi (Colab GPU)**
+* [x] **M1 — Veri İndirme, Doğrulama, Tabakalı Writer Split & Ön İşleme Önbelleği**
+* [x] **M2 — Eğitimsiz ResNet18 Baseline & Değerlendirme Protokolü**
+* [~] **M3 — P×K+M Metric Learning Eğitimi (Kod + Smoke-Test Tamamlandı; Colab GPU Koşusu Bekliyor)**
 * [ ] **M4 — Referans Merkezi, Shrinkage & Validation Kalibrasyonu**
 * [ ] **M5 — BHSig260 -> CEDAR Sıfır-Atış Dış Test & Ablation'lar**
-* [ ] **M6 — Fonksiyonel Streamlit Demo & CPU Gecikme Ölçümü**
+* [ ] **M6 — Fonksiyonel Streamlit Demo + Görsel Şüpheli Bölge İşaretleme (`src/explain.py`) & CPU Gecikme Ölçümü**
 
-### Sonraki Ajan İçin Devir Notu (M1 Başlangıcı)
-1. `docs/DATA_SOURCES.md` içindeki doğrulanmış kaynaklardan BHSig260 ve CEDAR indirilip `scripts/inspect_dataset.py` ile dosya sayıları/etiket anomalileri doğrulanacak.
-2. `src/dataset.py` içinde `BHSig260Dataset` (hem resmi `B-S-1-G-01.tif` hem Kaggle varyantı destekli) ve `CEDARDataset` yazılacak.
-3. `scripts/make_splits.py` ile `splits/` altına tabakalı writer-level split + 5-fold CV üretilip `pytest tests/test_splits_leakage.py` koşulacak.
-4. `src/preprocess.py` adımları (illumination norm, maskeli gri ton, connected components, tight crop, 128×256 padding) ve `scripts/build_cache.py` yazılacak.
+---
+
+## [0.4.0] — 2026-12-18 — M3 Metric Learning Eğitim Hattı & Colab Hazırlığı
+
+### Eklenenler / Güncellenenler
+* **Kayıp Fonksiyonları (`src/losses.py`):**
+  * `BatchSemiHardTripletLoss`: Yalnızca aynı yazarın gerçek imzalarını (anchor, positive) eşleyen, skilled forgery negatiflerine ekstra ağırlık (`skilled_weight=1.5`) veren online semi-hard mining triplet loss.
+  * `CosineContrastiveLoss`: M5 ablation için kosinüs mesafesi tabanlı dengeli contrastive loss.
+* **Eğitim Döngüsü (`src/train.py`):**
+  * `PKBatchSampler`, imza-güvenli hafif veri artırma (`±5°` döndürme, `0.95–1.05` ölçek, `±%4` kaydırma, flip YOK), AMP, AdamW + CosineAnnealingLR, her epoch validation EER ölçümü, `best.pt`/`last.pt` + `--resume`, erken durdurma (*early stopping*), TensorBoard + `summary.json`.
+* **Değerlendirme & Colab:**
+  * `scripts/eval_checkpoint.py` (eğitilmiş `best.pt` için M2 ile birebir aynı 30 tekrarlı BHSig260 Val/Test + CEDAR Zero-Shot protokolü).
+  * `notebooks/colab_train.ipynb` otomatik `--resume` destekli Colab GPU çalıştırıcısına güncellendi.
+* **Doğrulama & Testler:**
+  * `tests/test_m3_losses_train.py` eklendi (`20 passed`).
+  * Yerel CPU duman testi (`configs/smoke_test.yaml`) ve `--resume` ile epoch 2'ye devam etme uçtan uca doğrulandı.
+
+### Sonraki Ajan / Kullanıcı Adımı (M3 Colab GPU Koşusu)
+1. Değişiklikleri GitHub'a push et ve `data/BHSig260` + `data/CEDAR` klasörlerini tek bir zip (`signature_datasets.zip`) olarak Google Drive'a yükle.
+2. `notebooks/colab_train.ipynb` dosyasını Google Colab (T4/L4 GPU) üzerinde çalıştırarak BHSig260 eğitimini (`RUN-002`) tamamla ve `best.pt` + `eval_summary.json` sonuçlarını kaydet.
+3. Eğitim bitince **M4** (`src/inference.py` shrinkage kalibrasyonu) ve **M6 + `src/explain.py`** (görsel şüpheli bölge işaretlemeli Streamlit arayüzü) ile devam et.
+
+---
+
+## [0.3.0] — 2026-12-18 — M2 Eğitimsiz ResNet18 Baseline & Değerlendirme Protokolü
+
+### Eklenenler / Güncellenenler
+* **Tam Önbellek:** BHSig260'ın tamamı (`14.040` görüntü, 0 hata) + CEDAR (`2.640` görüntü, 0 hata) `cache/<dataset>/2feac2f8913759ad/` altına önbelleklendi.
+* **Model (`src/model.py`):** `SignatureEncoder` (`resnet18` + `convnext_tiny` desteği, L2-normalize embedding, `return_features=True` ile Faz 2 için `layer3`/`layer4` özellik haritaları, `use_projection=False` baseline modu) ve `preprocess_gray_to_tensor` eklendi.
+* **Değerlendirme (`src/metrics.py`):** `compute_d_intra`, `compute_dissimilarity_scores` (`centroid`/`min_ref`/`mean_ref`/`hybrid`), `compute_roc_eer`, `evaluate_at_threshold` ve 30 tekrarlı `evaluate_verification_protocol` (skilled/random, global & per-user EER, dil kırılımı) uygulandı.
+* **Baseline Koşusu (`scripts/eval_baseline.py` -> `runs/m2_baseline/summary.json`, `RUN-001`):**
+  * **BHSig260 Test (Skilled):** `k=3` EER_global `23.21% ± 0.96%` (EER_user `13.80%`, AUC `0.8531`) | `k=5` EER_global `21.32% ± 0.70%` (EER_user `12.19%`, AUC `0.8718`).
+  * **BHSig260 Test (Random):** `k=3` EER `7.12%` | `k=5` EER `6.03%`.
+  * **CEDAR Zero-Shot (Skilled):** `k=3` EER `19.11%` (AUC `0.8812`) | `k=5` EER `17.88%` (AUC `0.8955`).
+* **Testler:** `tests/test_m2_model_metrics.py` eklendi (`16 passed`).
+
+### Sonraki Ajan İçin Devir Notu (M3 Başlangıcı)
+1. `src/losses.py` içinde Semi-Hard Triplet Loss (skilled forgery odaklı online mining) ve Contrastive Loss'u implemente et.
+2. `src/train.py` içine P×K+M DataLoader, AMP, cosine LR, TensorBoard + `summary.json`, her `N` epoch checkpoint + `--resume` ve en iyi `val_eer` kaydetme mantığını yaz.
+3. Önce yerel CPU'da `configs/smoke_test.yaml` ile 1 epoch uçtan uca duman testi yap, sonra `notebooks/colab_train.ipynb` üzerinden Colab T4/L4 GPU'da BHSig260 eğitimini koş.
+
+---
+
+## [0.2.0] — 2026-12-18 — M1 Veri Doğrulama, Tabakalı Splitler ve Ön İşleme Önbelleği
+
+### Önemli Bulgu (Veri Kalitesi)
+* `scripts/inspect_dataset.py` doğrulamasında BHSig260'ın bilinen `Hindi/123` anomalisi yakalandı: `Hindi/123` klasöründeki 24 gerçek imza dosya adında yanlışlıkla `H-S-124-G-01..24.tif` olarak geçiyordu. `BHSig260Dataset`, sayısal üst klasör bulunduğunda yazar kimliğini üst klasörden alacak şekilde düzeltildi; sonuç: **260 yazar, tam 14.040 görüntü, 0 anomali**.
+
+### Eklenenler / Güncellenenler
+* **Veri Düzeni:** Ham arşiv `data/BHSig260/{Bengali,Hindi}` ve `data/CEDAR/{1..55}` olarak düzenlendi (`configs/base.yaml` ile birebir uyumlu).
+* **Dataset & Sampler (`src/dataset.py`):** `BHSig260Dataset`, `CEDARDataset` ve saf Python `PKBatchSampler` (P×(K+M) dengeli batch örnekleyici) uygulandı.
+* **Doğrulama & Split Betikleri:** `scripts/inspect_dataset.py` ve `scripts/make_splits.py` eklendi.
+* **Üretilen Splitler:** `splits/bhsig260_v1_seed42.json` (182/26/52), `splits/bhsig260_v1_5fold_seed42.json` (5 fold), `splits/cedar_smoke_seed42.json` (4/2/2).
+* **Ön İşleme & Önbellek:** `src/preprocess.py` içinde saf NumPy/OpenCV (`torch` bağımlılığı yok) 5 adımlı hat (`ToGrayscale`, `IlluminationNormalize`, `SauvolaMask`, `ConnectedComponentDenoise`, `TightCropAndPad` -> `128×256 uint8`, hash: `2feac2f8913759ad`) ve `scripts/build_cache.py` eklendi.
+* **Testler:** `tests/test_splits_leakage.py` 5-fold CV kontrolüyle genişletildi, `tests/test_m1_pipeline.py` eklendi (`11 passed`).
+
+### Sonraki Ajan İçin Devir Notu (M2 Başlangıcı)
+1. İsteğe bağlı olarak yerel tüm BHSig260 önbelleğini (`python scripts/build_cache.py --dataset bhsig260 --workers 8`) tamamla.
+2. `src/model.py` (`SignatureEncoder`: ResNet18 + L2-norm 128-dim + `layer3`/`layer4` feature hook'ları) ve `src/metrics.py` (validation eşik seçimi, global & per-user EER, ROC-AUC, 30× k-ref örnekleme) modüllerini implemente et.
+3. Eğitimsiz (ImageNet pretrained) ResNet18 ile M2 baseline metriklerini ölç ve `docs/MLOPS_TRACKING.md` deney tablosuna `RUN-001` olarak kaydet.

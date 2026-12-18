@@ -19,10 +19,12 @@
 
 | Artefakt | Sürüm / Dosya | İçerik Özeti | Doğrulama Durumu |
 | :--- | :--- | :--- | :--- |
-| BHSig260 Ham Veri | *(M1'de doldurulacak)* | Hedef: 100 Bengalce + 160 Hintçe yazar (14.040 görüntü) | Bekliyor (`scripts/inspect_dataset.py`) |
-| CEDAR Ham Veri | *(M1'de doldurulacak)* | Hedef: 55 Latin yazar (2.640 görüntü) | Bekliyor |
-| Ana Split | `splits/bhsig260_v1_seed42.json` | ~%70/%10/%20 tabakalı yazar bölmesi | M1'de üretilecek |
-| 5-Fold CV | `splits/bhsig260_v1_5fold_seed42.json` | 5-fold tabakalı yazar CV | M1'de üretilecek |
+| BHSig260 Ham Veri | `data/BHSig260/{Bengali,Hindi}` (Kaggle arşivi) | 100 Bengalce + 160 Hintçe = 260 yazar, 14.040 görüntü (6.240 gerçek / 7.800 sahte) | Doğrulandı (`scripts/inspect_dataset.py`; `Hindi/123` içindeki 24 dosya adlandırma hatası `BHSig260Dataset` tarafından üst klasör esas alınarak otomatik düzeltildi) |
+| CEDAR Ham Veri | `data/CEDAR/{1..55}` (Kaggle arşivi) | 55 Latin yazar, 2.640 görüntü (1.320 gerçek / 1.320 sahte) | Doğrulandı (`scripts/inspect_dataset.py` — 0 anomali) |
+| Ana Split | `splits/bhsig260_v1_seed42.json` | %70/%10/%20 tabakalı yazar bölmesi (182/26/52 yazar; Bengalce 70/10/20, Hintçe 112/16/32) | Üretildi & sızıntı testi geçti (`pytest`) |
+| 5-Fold CV | `splits/bhsig260_v1_5fold_seed42.json` | 5-fold tabakalı yazar CV (her fold: 182/26/52) | Üretildi & sızıntı testi geçti (`pytest`) |
+| Smoke-Test Split | `splits/cedar_smoke_seed42.json` | 8 CEDAR yazarı (4/2/2) — yalnızca yerel CPU smoke-test | Üretildi & sızıntı testi geçti (`pytest`) |
+| Ön İşleme Önbelleği | `cache/<dataset>/2feac2f8913759ad/*.npy` | `128×256` `uint8` maskeli gri ton (`Preprocessor.config_hash()`) | Hazır (`scripts/build_cache.py`) |
 
 ---
 
@@ -31,7 +33,7 @@
 | Run ID | Tarih | Milestone | Git Commit | Config | Backbone / Boyut | Loss | Val EER (Skilled) | Test EER (Skilled / Random) | CEDAR Zero-Shot EER | Checkpoint / Notlar |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `RUN-000` | 2026-12-13 | M0 | *(init)* | `smoke_test.yaml` | ResNet18 / 128×256 | — | — | — | — | M0 iskelet ve sözleşme testleri |
-| *(M2'de eklenecek)* | — | M2 | — | `base.yaml` | ImageNet Baseline | — | — | — | — | Eğitimsiz referans ölçümü |
+| `RUN-001` | 2026-12-18 | M2 | *(local)* | `base.yaml` | ResNet18 ImageNet Baseline (512-d, eğitimsiz) | — | `k=3`: 23.81% / `k=5`: 22.01% | `k=3`: 23.21% / 7.12% (`k=5`: 21.32% / 6.03%) | `k=3`: 19.11% (`k=5`: 17.88%) | 30 tekrar, `hybrid` skor; per-user EER `k=3`: 13.80%, `k=5`: 12.19%; özet: `runs/m2_baseline/summary.json` |
 
 ---
 
